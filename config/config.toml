@@ -3,12 +3,12 @@
 # speech via on-device Parakeet. No cloud keys are used or needed.
 
 # Planner: Thor-hosted vision model (must see screenshots).
-# Phase 1 (works today): qwen3.5:9b via Ollama (vision+tools, think-off auto;
-# Freefall coordinate_space auto = pixels for this model id).
-# Phase 2 (after A/B): provider = "openai-compatible:qwen3-vl-30b-a3b"
-# (llama-server :8002; the qwen3-vl model id makes Freefall use the 0-1000
-# grid Qwen3-VL natively grounds on — keep the alias exactly).
-provider = "ollama:qwen3.5:9b"
+# A/B verdict (2026-12-15): Qwen3-VL-30B-A3B wins — grounding err 2.0-5.8/1000
+# (6/6 effective, perfect click format), planner sim 1 turn / 5.8 s vs the 9B's
+# 2 turns / 16.4 s. The qwen3-vl model id makes Freefall use the 0-1000 grid
+# Qwen3-VL natively grounds on — keep the llama-server alias exactly.
+# Fallback: provider = "ollama:qwen3.5:9b" (also 6/6 effective, err 8-12).
+provider = "openai-compatible:qwen3-vl-30b-a3b"
 
 # Decider (risk + done checks): same Thor VLM, structured JSON answers.
 # Measured: 0.8s text decisions, ~9s with a screenshot frame, hence the

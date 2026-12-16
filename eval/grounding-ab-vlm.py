@@ -4,7 +4,7 @@ img = base64.b64encode(open("/home/caseydigennaro/freefall-eval/desktop-1280.jpg
 TARGETS = [
  ("Firefox icon in the left dock", (14,354)),
  ("Terminal icon on the right side of the desktop", (965,493)),
- ("Trash icon near the bottom of the left dock", (14,833)),
+ ("Trash icon near the bottom of the left dock", (14,597)),
  ("the close X button of the notification at the top", (634,53)),
  ("L4T-README folder icon on the right side of the desktop", (965,611)),
  ("the show-applications grid icon at the bottom-left corner", (14,958)),

@@ -1,0 +1,20 @@
+{
+ "task": "type hello in the text editor",
+ "model": "qwen3-vl-30b-a3b",
+ "turns": [
+  {
+   "turn": 1,
+   "planner_s": 2.33,
+   "commands": "type \"hello\"",
+   "results": [
+    "typed"
+   ],
+   "done_prob": 1.0,
+   "decider_s": 2.55,
+   "before": "v3-turn1-before.jpg",
+   "after": "v3-turn1-after.jpg"
+  }
+ ],
+ "done": true,
+ "total_s": 5.8
+}

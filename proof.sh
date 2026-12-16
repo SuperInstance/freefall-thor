@@ -23,8 +23,8 @@ echo "== 2. real dry-run on Thor desktop (plans, posts nothing) =="
   --text "open the text editor" --seconds 90 | tee "$OUT/02-real-dryrun.txt"
 
 echo "== 3. background proof on scratch editor =="
-printf '' > /tmp/freefall-proof.txt
-(gnome-text-editor /tmp/freefall-proof.txt >/dev/null 2>&1 &)
+SCRATCH=$(mktemp /tmp/freefall-proof-XXXX.txt)
+(gnome-text-editor "$SCRATCH" >/dev/null 2>&1 &)
 sleep 3
 curl -s -H "X-Freefall-Token: $TOK" http://127.0.0.1:8220/api/screenshot -o "$OUT/03-before.jpg"
 "$BIN" --brain ws://127.0.0.1:8765/v1/session --mode background \
@@ -54,5 +54,5 @@ curl -s -m 10 -X POST http://127.0.0.1:8766/mcp \
 
 echo "== cleanup =="
 pkill -f "[g]nome-text-editor" || true
-rm -f /tmp/freefall-proof.txt
+rm -f "$SCRATCH"
 echo "PROOF-DONE evidence in $OUT"

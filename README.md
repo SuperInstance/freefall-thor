@@ -31,12 +31,13 @@ frame, Freefall-style `click X Y` on a 0–1000 grid, warm model:
 | model | hits (err ≤40/1000) | typical err | latency/call |
 |---|---|---|---|
 | qwen3.5:9b (Ollama, think-off) | 6/6 effective (5 exact format + 1 right coords, missing `click` prefix) | 8–12 (≈13 px) | 1.9–3.4 s |
-| Qwen3-VL-30B-A3B Q4_K_M (llama-server :8002) | A/B pending download | — | — |
+| Qwen3-VL-30B-A3B Q4_K_M (llama-server :8002) | 6/6 effective, perfect `click` format | 2.0–5.8 | 2.15–2.45 s |
 
 qwen3.5:9b hit every target on this desktop (one reply omitted the `click` prefix but gave correct coordinates; Freefall parses streamed command lines, so format discipline matters — the 30B A/B will test it). Accessibility
 element commands (`press #N`, `type #N`) avoid coordinates in Background/
 Private mode. Qwen3-VL-30B-A3B (18.6 GB GGUF + 1.1 GB mmproj, hash-gated
-download) is the phase-2 planner if the A/B beats the 9B.
+download, sha256-verified) won the A/B and is the configured planner;
+qwen3.5:9b remains the decider and the fallback planner.
 
 Decider (Freefall `structured:` JSON answers, real prompt format):
 
@@ -55,10 +56,10 @@ pre-fetched + sha256-verified). TTS: Freefall speaks replies on macOS only;
 on Linux/Windows clients replies are text. The portal can add Thor Piper TTS
 later; not wired in phase 1.
 
-Planner loop simulation (Freefall-style prompt + xdotool executor, Thor
-desktop, qwen3.5:9b): "type hello in the text editor" completed in 2 turns —
-click to focus (planner 2.43 s), `type "hello"` (2.13 s), decider done-check
-probability 1.0 (2.52 s); 16.4 s wall including captures. An earlier sim
+Planner loop simulations (Freefall-style prompt + xdotool executor, Thor
+desktop): qwen3.5:9b finished "type hello in the text editor" in 2 turns
+(16.4 s wall); Qwen3-VL-30B-A3B finished it in 1 turn (planner 2.33 s,
+decider done-check 1.0, 5.8 s wall). An earlier sim
 without decider done-checks looped `open` after acting — done-recognition
 needs the decider (Freefall has it) and/or the stronger planner. Hazard
 found: GNOME Text Editor restores prior sessions, so a naive "open the
