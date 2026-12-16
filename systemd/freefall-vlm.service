@@ -1,0 +1,14 @@
+[Unit]
+Description=Qwen3-VL-30B-A3B planner endpoint (llama-server, OpenAI-compatible)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=caseydigennaro
+ExecStart=/home/caseydigennaro/llama.cpp/build/bin/llama-server -m /home/caseydigennaro/models/Qwen3-VL-30B-A3B-GGUF/Qwen3VL-30B-A3B-Instruct-Q4_K_M.gguf --mmproj /home/caseydigennaro/models/Qwen3-VL-30B-A3B-GGUF/mmproj-Qwen3VL-30B-A3B-Instruct-F16.gguf --host 0.0.0.0 --port 8002 -ngl 999 -c 32768 --flash-attn on --alias Qwen3VL-30B-A3B --jinja
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,16 @@
+[Unit]
+Description=Freefall brain (Thor-hosted planner/decider/STT)
+After=network-online.target ollama.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=caseydigennaro
+WorkingDirectory=/home/caseydigennaro/freefall
+ExecStart=/home/caseydigennaro/freefall/.venv/bin/freefall serve --host 0.0.0.0 --port 8765 --stt parakeet:v3 --runs-dir /home/caseydigennaro/freefall-runs
+Restart=on-failure
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

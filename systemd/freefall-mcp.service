@@ -1,0 +1,17 @@
+[Unit]
+Description=Freefall MCP server (HTTP, bearer-token gated)
+After=network-online.target freefall-brain.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=caseydigennaro
+WorkingDirectory=/home/caseydigennaro/freefall
+EnvironmentFile=/etc/freefall-thor/mcp.env
+ExecStart=/home/caseydigennaro/freefall/.venv/bin/freefall mcp --http 0.0.0.0:8766
+Restart=on-failure
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

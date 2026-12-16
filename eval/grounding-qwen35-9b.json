@@ -1,0 +1,95 @@
+[
+ {
+  "target": "Firefox icon in the left dock",
+  "truth": [
+   14,
+   354
+  ],
+  "pred": [
+   23,
+   356
+  ],
+  "err": 9.2,
+  "hit": true,
+  "latency_s": 3.41,
+  "eval_count": 9,
+  "raw": "click 23 356"
+ },
+ {
+  "target": "Terminal icon on the right side of the desktop",
+  "truth": [
+   965,
+   493
+  ],
+  "pred": [
+   958,
+   496
+  ],
+  "err": 7.6,
+  "hit": true,
+  "latency_s": 1.96,
+  "eval_count": 10,
+  "raw": "click 958 496"
+ },
+ {
+  "target": "Trash icon near the bottom of the left dock",
+  "truth": [
+   14,
+   833
+  ],
+  "pred": [
+   23,
+   596
+  ],
+  "err": 237.2,
+  "hit": false,
+  "latency_s": 1.95,
+  "eval_count": 9,
+  "raw": "click 23 596"
+ },
+ {
+  "target": "the close X button of the notification at the top",
+  "truth": [
+   634,
+   53
+  ],
+  "pred": null,
+  "err": null,
+  "hit": false,
+  "latency_s": 1.88,
+  "eval_count": 7,
+  "raw": "642 59"
+ },
+ {
+  "target": "L4T-README folder icon on the right side of the desktop",
+  "truth": [
+   965,
+   611
+  ],
+  "pred": [
+   967,
+   623
+  ],
+  "err": 12.2,
+  "hit": true,
+  "latency_s": 1.95,
+  "eval_count": 10,
+  "raw": "click 967 623"
+ },
+ {
+  "target": "the show-applications grid icon at the bottom-left corner",
+  "truth": [
+   14,
+   958
+  ],
+  "pred": [
+   20,
+   967
+  ],
+  "err": 10.8,
+  "hit": true,
+  "latency_s": 1.92,
+  "eval_count": 9,
+  "raw": "click 20 967"
+ }
+]

@@ -1,0 +1,42 @@
+# Freefall brain config for Casey's Thor. Install to ~/.config/freefall/config.toml
+# Every brain runs on the Thor: planner + decider via Ollama loopback,
+# speech via on-device Parakeet. No cloud keys are used or needed.
+
+# Planner: Thor-hosted vision model (must see screenshots).
+# Phase 1 (works today): qwen3.5:9b via Ollama (vision+tools, think-off auto).
+# Phase 2 (after A/B): openai-compatible:Qwen3VL-30B-A3B on llama-server :8002.
+provider = "ollama:qwen3.5:9b"
+
+# Decider (risk + done checks): same Thor VLM, structured JSON answers.
+# Measured: 0.8s text decisions, ~9s with a screenshot frame, hence the
+# raised risk timeout. The offline heuristic floor still applies on timeout,
+# and confirmations stay ON: the headless client denies them, stopping the
+# task safely instead of executing a risky step.
+decider = "structured:ollama:qwen3.5:9b"
+risk_check = "mutating"
+risk_threshold = 0.6
+risk_timeout_s = 12.0
+risk_fast_path = true
+confirmations = true
+
+# Speech-to-text on the Thor (onnx-asr Parakeet, hash-pinned model files in
+# ~/.freefall/models/parakeet-tdt-0.6b-v3-int8). Voice never leaves the box.
+stt = "parakeet:v3"
+
+# Capture/planner tuning for a 1920x1080 desktop.
+max_edge = 1280
+fps = 4.0
+jpeg_quality = 70
+max_turns = 0
+max_seconds = 240.0
+
+# Session timing logs (local only) so the wrapper/portal can show transcripts.
+log_sessions = true
+runs_dir = "/home/caseydigennaro/freefall-runs"
+
+[base_urls]
+ollama = "http://127.0.0.1:11434/v1"
+openai-compatible = "http://127.0.0.1:8002/v1"
+
+[ollama]
+think = false

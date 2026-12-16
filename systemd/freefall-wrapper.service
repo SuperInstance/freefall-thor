@@ -1,0 +1,17 @@
+[Unit]
+Description=Freefall Thor wrapper (LAN task/screenshot/stop API for the portal)
+After=network-online.target freefall-brain.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=caseydigennaro
+WorkingDirectory=/home/caseydigennaro/freefall-thor/wrapper
+EnvironmentFile=-/etc/freefall-thor/wrapper.env
+ExecStart=/home/caseydigennaro/ml/.venv/bin/python -m uvicorn app:app --host 0.0.0.0 --port 8220
+Restart=on-failure
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
