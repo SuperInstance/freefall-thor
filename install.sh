@@ -44,7 +44,8 @@ if [ ! -f /etc/freefall-thor/mcp.env ]; then
   sudo chmod 600 /etc/freefall-thor/mcp.env
 fi
 if [ ! -f /etc/freefall-thor/wrapper.env ]; then
-  echo "FREEFALL_WRAPPER_TOKEN=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')" | sudo tee /etc/freefall-thor/wrapper.env >/dev/null
+  { echo "FREEFALL_WRAPPER_TOKEN=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+    sudo grep "^FREEFALL_MCP_TOKEN=" /etc/freefall-thor/mcp.env; } | sudo tee /etc/freefall-thor/wrapper.env >/dev/null
   sudo chmod 600 /etc/freefall-thor/wrapper.env
 fi
 

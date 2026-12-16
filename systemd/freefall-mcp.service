@@ -8,7 +8,9 @@ Type=simple
 User=caseydigennaro
 WorkingDirectory=/home/caseydigennaro/freefall
 EnvironmentFile=/etc/freefall-thor/mcp.env
-ExecStart=/home/caseydigennaro/freefall/.venv/bin/freefall mcp --http 0.0.0.0:8766
+# Upstream MCP HTTP hard-requires a loopback host; LAN access goes through
+# the wrapper's token-gated /mcp proxy on :8220 (or an SSH tunnel).
+ExecStart=/home/caseydigennaro/freefall/.venv/bin/freefall mcp --http 127.0.0.1:8766
 Restart=on-failure
 RestartSec=5
 Environment=PYTHONUNBUFFERED=1

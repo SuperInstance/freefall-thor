@@ -18,7 +18,7 @@ LAN only capture screens, post input, and render the portal.
                                      │              └─> llama-server :8002 Qwen3-VL-30B-A3B (phase 2)
                                      ├── decider ──> structured:ollama:qwen3.5:9b (risk/done)
                                      └── STT ──────> Parakeet v3 on-device (onnx-asr, CPU)
- Thor :8766  freefall mcp --http (bearer token) for Claude Code / Codex / Cursor
+ Thor :8766  freefall mcp --http (loopback-only upstream; LAN via wrapper /mcp proxy)
  Orin (Linux aarch64) ── freefall-linux --brain ws://192.168.0.78:8765/v1/session
  ProArt (Windows x64) ── freefall-windows / MSI --brain ws://192.168.0.78:8765/v1/session
 ```

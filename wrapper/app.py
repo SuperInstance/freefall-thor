@@ -39,9 +39,10 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+import httpx
 import numpy as np
-from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from PIL import Image
 from pydantic import BaseModel
 
@@ -50,6 +51,8 @@ BRAIN = os.environ.get("FREEFALL_BRAIN", "ws://127.0.0.1:8765/v1/session")
 DISPLAY = os.environ.get("FREEFALL_DISPLAY", ":1")
 XAUTH = os.environ.get("FREEFALL_XAUTHORITY", "/run/user/1000/gdm/Xauthority")
 TOKEN = os.environ.get("FREEFALL_WRAPPER_TOKEN", "")
+MCP_TOKEN = os.environ.get("FREEFALL_MCP_TOKEN", "")
+MCP_URL = os.environ.get("FREEFALL_MCP_URL", "http://127.0.0.1:8766/mcp")
 STATE_DIR = Path(os.environ.get("FREEFALL_WRAPPER_STATE", "/home/caseydigennaro/freefall-thor-state"))
 STATE_DIR.mkdir(parents=True, exist_ok=True)
 SHOT = STATE_DIR / "latest.jpg"
@@ -213,6 +216,29 @@ def stop(x_freefall_token: str | None = Header(default=None)):
             return {"state": task.get("state"), "stopped": False}
         proc.terminate()
     return {"stopped": True}
+
+
+@app.api_route("/mcp", methods=["GET", "POST", "DELETE"])
+async def mcp_proxy(request: Request, x_freefall_token: str | None = Header(default=None)):
+    """Token-gated proxy to the loopback-only Freefall MCP server, so LAN
+    MCP clients (Claude Code/Codex/Cursor) can reach it via :8220/mcp."""
+    check_token(x_freefall_token)
+    if not MCP_TOKEN:
+        raise HTTPException(503, "MCP token not configured on wrapper")
+    headers = {"Authorization": f"Bearer {MCP_TOKEN}",
+               "Content-Type": request.headers.get("content-type", "application/json"),
+               "Accept": request.headers.get("accept", "application/json, text/event-stream")}
+    for h in ("mcp-session-id", "mcp-protocol-version", "last-event-id"):
+        if h in request.headers:
+            headers[h] = request.headers[h]
+    body = await request.body()
+    client = httpx.AsyncClient(timeout=httpx.Timeout(120.0, read=3600.0))
+    req = client.build_request(request.method, MCP_URL, headers=headers, content=body)
+    resp = await client.send(req, stream=True)
+    out_headers = {k: v for k, v in resp.headers.items()
+                   if k.lower() in ("content-type", "mcp-session-id", "cache-control")}
+    return StreamingResponse(resp.aiter_raw(), status_code=resp.status_code,
+                             headers=out_headers, background=resp.aclose)
 
 
 @app.get("/", response_class=HTMLResponse)
