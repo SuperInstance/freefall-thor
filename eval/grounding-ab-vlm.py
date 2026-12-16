@@ -10,7 +10,7 @@ TARGETS = [
  ("the show-applications grid icon at the bottom-left corner", (14,958)),
 ]
 def ask(prompt):
-    body = {"model":"Qwen3VL-30B-A3B","messages":[{"role":"user","content":[
+    body = {"model":"qwen3-vl-30b-a3b","messages":[{"role":"user","content":[
         {"type":"text","text":prompt},
         {"type":"image_url","image_url":{"url":"data:image/jpeg;base64,"+img}}]}],
         "temperature":0, "max_tokens":60}

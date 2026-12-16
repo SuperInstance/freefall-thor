@@ -6,7 +6,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=caseydigennaro
-ExecStart=/home/caseydigennaro/llama.cpp/build/bin/llama-server -m /home/caseydigennaro/models/Qwen3-VL-30B-A3B-GGUF/Qwen3VL-30B-A3B-Instruct-Q4_K_M.gguf --mmproj /home/caseydigennaro/models/Qwen3-VL-30B-A3B-GGUF/mmproj-Qwen3VL-30B-A3B-Instruct-F16.gguf --host 0.0.0.0 --port 8002 -ngl 999 -c 32768 --flash-attn on --alias Qwen3VL-30B-A3B --jinja
+ExecStart=/home/caseydigennaro/llama.cpp/build/bin/llama-server -m /home/caseydigennaro/models/Qwen3-VL-30B-A3B-GGUF/Qwen3VL-30B-A3B-Instruct-Q4_K_M.gguf --mmproj /home/caseydigennaro/models/Qwen3-VL-30B-A3B-GGUF/mmproj-Qwen3VL-30B-A3B-Instruct-F16.gguf --host 0.0.0.0 --port 8002 -ngl 999 -c 32768 --flash-attn on --alias qwen3-vl-30b-a3b --jinja
 Restart=on-failure
 RestartSec=10
 

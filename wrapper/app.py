@@ -234,7 +234,11 @@ async def mcp_proxy(request: Request, x_freefall_token: str | None = Header(defa
     body = await request.body()
     client = httpx.AsyncClient(timeout=httpx.Timeout(120.0, read=3600.0))
     req = client.build_request(request.method, MCP_URL, headers=headers, content=body)
-    resp = await client.send(req, stream=True)
+    try:
+        resp = await client.send(req, stream=True)
+    except httpx.HTTPError:
+        await client.aclose()
+        raise HTTPException(503, "MCP server unreachable (freefall-mcp not running yet)")
     out_headers = {k: v for k, v in resp.headers.items()
                    if k.lower() in ("content-type", "mcp-session-id", "cache-control")}
     return StreamingResponse(resp.aiter_raw(), status_code=resp.status_code,

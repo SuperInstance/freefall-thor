@@ -3,8 +3,11 @@
 # speech via on-device Parakeet. No cloud keys are used or needed.
 
 # Planner: Thor-hosted vision model (must see screenshots).
-# Phase 1 (works today): qwen3.5:9b via Ollama (vision+tools, think-off auto).
-# Phase 2 (after A/B): openai-compatible:Qwen3VL-30B-A3B on llama-server :8002.
+# Phase 1 (works today): qwen3.5:9b via Ollama (vision+tools, think-off auto;
+# Freefall coordinate_space auto = pixels for this model id).
+# Phase 2 (after A/B): provider = "openai-compatible:qwen3-vl-30b-a3b"
+# (llama-server :8002; the qwen3-vl model id makes Freefall use the 0-1000
+# grid Qwen3-VL natively grounds on — keep the alias exactly).
 provider = "ollama:qwen3.5:9b"
 
 # Decider (risk + done checks): same Thor VLM, structured JSON answers.

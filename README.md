@@ -90,7 +90,7 @@ recovered (disk file never modified; draft quarantined).
 |---|---|
 | Portal API (wrapper) | `http://thor.local:8220` / `http://192.168.0.78:8220` |
 | Brain WebSocket | `ws://192.168.0.78:8765/v1/session` |
-| MCP (HTTP, bearer) | `http://192.168.0.78:8766` |
+| MCP (HTTP via wrapper proxy) | `http://192.168.0.78:8220/mcp` (X-Freefall-Token), or SSH tunnel to loopback :8766 |
 | Planner VLM (phase 2) | `http://192.168.0.78:8002/v1` |
 | Ollama | `http://192.168.0.78:11434` |
 
