@@ -127,3 +127,27 @@ Device clients:
 - Memory: coder 22 GB + Wan video ~36 GB resident + planner 7–20 GB +
   decider shares the planner model. 122 GB unified; evict ComfyUI models via
   `POST :8188/free` if headroom is needed.
+
+## Device client install notes
+
+- Orin (aarch64, Ubuntu 24.04 Xorg): install rustup, clone freefall, apply
+  `patches/drive-consent.patch`, `cargo build --release --locked -p
+  freefall-linux`, then run `freefall-linux --brain
+  ws://192.168.0.78:8765/v1/session --mode dry-run --text "..."`. Needs
+  AT-SPI + XInput2 for acting modes (present on Ubuntu desktop installs).
+- ProArt (Windows x64): `Freefall-windows-x64.msi` from the v0.2.0 release
+  (62,866,553 bytes, sha256
+  `2ffaef857ce97a0719af6f79349a1a11cac9f1d2ec482842788fdda46cc37ab4` per the
+  release SHA256SUMS). Unsigned: SmartScreen "More info → Run anyway" is
+  Casey's tap. Point it at the Thor brain with `--brain
+  ws://192.168.0.78:8765/v1/session`. Upstream Windows client refuses Drive
+  (consent UI TODO); dry-run/guide/background work. Drive on Windows needs
+  the consent patch built into a Windows binary + a consent surface.
+- macOS (none in fleet today): DMG client, same brain URL.
+
+## Proof sequence
+
+`proof.sh` (run after `install.sh`): fake dry-run → real dry-run →
+Background scratch-editor task → Drive via wrapper with consent → MCP
+tools/list smoke. Evidence (transcripts + before/after screenshots) lands in
+`~/freefall-proof/`.
