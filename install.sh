@@ -16,6 +16,11 @@ fi
 
 echo "== 2. Brain config =="
 mkdir -p "$HOME/.config/freefall" "$HOME/freefall-runs"
+# The brain refuses to start unless ~/.freefall is private (0700): its
+# control socket lives there. A group-writable dir raises PermissionError
+# with errno=None, which upstream cli.py misreports as "port already in
+# use" (None matches its WSAEADDRINUSE=None sentinel) -> crash loop.
+install -d -m 700 "$HOME/.freefall"
 cp "$FT/config/config.toml" "$HOME/.config/freefall/config.toml"
 
 echo "== 3. Speech model (pre-fetched + hash-verified; install is a no-op check) =="

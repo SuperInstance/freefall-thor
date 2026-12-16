@@ -7,6 +7,7 @@ Wants=network-online.target
 Type=simple
 User=caseydigennaro
 WorkingDirectory=/home/caseydigennaro/freefall
+ExecStartPre=-/usr/bin/install -d -m 700 /home/caseydigennaro/.freefall
 ExecStart=/home/caseydigennaro/freefall/.venv/bin/freefall serve --host 0.0.0.0 --port 8765 --stt parakeet:v3 --runs-dir /home/caseydigennaro/freefall-runs
 Restart=on-failure
 RestartSec=5
