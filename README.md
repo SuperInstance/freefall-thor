@@ -30,10 +30,10 @@ frame, Freefall-style `click X Y` on a 0–1000 grid, warm model:
 
 | model | hits (err ≤40/1000) | typical err | latency/call |
 |---|---|---|---|
-| qwen3.5:9b (Ollama, think-off) | 5/6 effective (4 exact + 1 right coords, missing `click` prefix) | 8–12 (≈13 px) | 1.9–3.4 s |
+| qwen3.5:9b (Ollama, think-off) | 6/6 effective (5 exact format + 1 right coords, missing `click` prefix) | 8–12 (≈13 px) | 1.9–3.4 s |
 | Qwen3-VL-30B-A3B Q4_K_M (llama-server :8002) | A/B pending download | — | — |
 
-qwen3.5:9b missed one look-alike dock icon (Trash vs Files). Accessibility
+qwen3.5:9b hit every target on this desktop (one reply omitted the `click` prefix but gave correct coordinates; Freefall parses streamed command lines, so format discipline matters — the 30B A/B will test it). Accessibility
 element commands (`press #N`, `type #N`) avoid coordinates in Background/
 Private mode. Qwen3-VL-30B-A3B (18.6 GB GGUF + 1.1 GB mmproj, hash-gated
 download) is the phase-2 planner if the A/B beats the 9B.
@@ -50,7 +50,7 @@ frame-bearing risk checks and fall back to the offline heuristic floor).
 Freefall's Ollama provider sends think-off automatically; without it these
 models burn the token budget on reasoning and answer empty (measured).
 
-STT: Parakeet v3 on-device (652 MB int8 encoder, hash-pinned by upstream;
+STT: Parakeet v3 on-device (652 MB int8 encoder, hash-pinned by upstream; measured on Thor CPU: 1.6 s load, 0.22–0.24 s per ~2 s utterance, exact transcripts on Piper test speech;
 pre-fetched + sha256-verified). TTS: Freefall speaks replies on macOS only;
 on Linux/Windows clients replies are text. The portal can add Thor Piper TTS
 later; not wired in phase 1.

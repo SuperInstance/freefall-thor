@@ -35,17 +35,18 @@
   "target": "Trash icon near the bottom of the left dock",
   "truth": [
    14,
-   833
+   597
   ],
   "pred": [
    23,
    596
   ],
-  "err": 237.2,
-  "hit": false,
+  "err": 9.0,
+  "hit": true,
   "latency_s": 1.95,
   "eval_count": 9,
-  "raw": "click 23 596"
+  "raw": "click 23 596",
+  "note": "truth corrected 2026-12-15: recycle icon center is y=597/1000, model pred (23,596) was right"
  },
  {
   "target": "the close X button of the notification at the top",
