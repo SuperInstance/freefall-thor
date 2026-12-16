@@ -55,6 +55,17 @@ pre-fetched + sha256-verified). TTS: Freefall speaks replies on macOS only;
 on Linux/Windows clients replies are text. The portal can add Thor Piper TTS
 later; not wired in phase 1.
 
+Planner loop simulation (Freefall-style prompt + xdotool executor, Thor
+desktop, qwen3.5:9b): "type hello in the text editor" completed in 2 turns —
+click to focus (planner 2.43 s), `type "hello"` (2.13 s), decider done-check
+probability 1.0 (2.52 s); 16.4 s wall including captures. An earlier sim
+without decider done-checks looped `open` after acting — done-recognition
+needs the decider (Freefall has it) and/or the stronger planner. Hazard
+found: GNOME Text Editor restores prior sessions, so a naive "open the
+editor" task can land typing in a restored document. Proof/portal tasks
+should bind Private mode to a scratch target; the sim's stray edit was
+recovered (disk file never modified; draft quarantined).
+
 ## Safety
 
 - Safety gate ON (`risk_check = "mutating"`), confirmations ON. The headless

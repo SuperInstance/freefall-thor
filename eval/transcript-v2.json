@@ -1,0 +1,32 @@
+{
+ "task": "type hello in the text editor",
+ "model": "qwen3.5:9b",
+ "turns": [
+  {
+   "turn": 1,
+   "planner_s": 2.43,
+   "commands": "click 346 95 left",
+   "results": [
+    "clicked 519,142"
+   ],
+   "done_prob": 0.0,
+   "decider_s": 2.62,
+   "before": "v2-turn1-before.jpg",
+   "after": "v2-turn1-after.jpg"
+  },
+  {
+   "turn": 2,
+   "planner_s": 2.13,
+   "commands": "type \"hello\"",
+   "results": [
+    "typed"
+   ],
+   "done_prob": 1.0,
+   "decider_s": 2.52,
+   "before": "v2-turn2-before.jpg",
+   "after": "v2-turn2-after.jpg"
+  }
+ ],
+ "done": true,
+ "total_s": 16.4
+}

@@ -78,7 +78,9 @@ def capture_jpeg() -> bool:
         off = header_size + ncolors * 12
         raw = np.frombuffer(d[off:off + bpl * h], dtype=np.uint8).reshape(h, bpl)
         px = raw[:, :w * (bpp // 8)].reshape(h, w, bpp // 8).astype(np.uint32)
-        val = px[:, :, 0] | (px[:, :, 1] << 8) | (px[:, :, 2] << 16) | (px[:, :, 3] << 24)
+        val = px[:, :, 0] | (px[:, :, 1] << 8) | (px[:, :, 2] << 16)
+        if bpp == 32:
+            val = val | (px[:, :, 3] << 24)
 
         def chan(mask: int) -> np.ndarray:
             shift = (mask & -mask).bit_length() - 1
