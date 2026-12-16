@@ -8,7 +8,7 @@ Type=simple
 User=caseydigennaro
 WorkingDirectory=/home/caseydigennaro/freefall-thor/wrapper
 EnvironmentFile=-/etc/freefall-thor/wrapper.env
-ExecStart=/home/caseydigennaro/ml/.venv/bin/python -m uvicorn app:app --host 0.0.0.0 --port 8220
+ExecStart=/home/caseydigennaro/freefall-thor/wrapper/.venv/bin/python -m uvicorn app:app --host 0.0.0.0 --port 8220
 Restart=on-failure
 RestartSec=5
 Environment=PYTHONUNBUFFERED=1

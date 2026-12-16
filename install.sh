@@ -49,6 +49,12 @@ if [ ! -f /etc/freefall-thor/wrapper.env ]; then
   sudo chmod 600 /etc/freefall-thor/wrapper.env
 fi
 
+echo "== 5b. Wrapper venv =="
+if [ ! -x "$FT/wrapper/.venv/bin/python" ]; then
+  python3 -m venv "$FT/wrapper/.venv"
+  "$FT/wrapper/.venv/bin/pip" install -q fastapi uvicorn httpx pillow numpy pydantic
+fi
+
 echo "== 6. systemd units =="
 for u in freefall-brain freefall-vlm freefall-wrapper freefall-mcp; do
   sudo install -m 644 "$FT/systemd/$u.service" "/etc/systemd/system/$u.service"
