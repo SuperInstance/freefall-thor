@@ -6,6 +6,24 @@ set -euo pipefail
 FF="$HOME/freefall"
 FT="$HOME/freefall-thor"
 
+echo "== 0. Thor patches (client + brain) =="
+# drive-consent.patch: --drive-consent flag wired into session.create,
+# KEEP_FRAMES 512 (frame mappings must outlive slow local-model turns),
+# AT-SPI window-origin/role/focused fixes for GTK4 Background mode.
+# brain-fixes.patch: decision_timeout_s (upstream hardcodes 8s for
+# step_done/needs_replan decider calls; local 9B decider needs ~15-25s
+# under load) + Background prompt note (type #N inserts directly).
+cd "$FF"
+for patch in drive-consent brain-fixes; do
+  if git apply --check "$FT/patches/$patch.patch" 2>/dev/null; then
+    git apply "$FT/patches/$patch.patch"; echo "$patch applied"
+  elif git apply --reverse --check "$FT/patches/$patch.patch" 2>/dev/null; then
+    echo "$patch already applied"
+  else
+    echo "PATCH CONFLICT ($patch) - inspect manually"; exit 1
+  fi
+done
+
 echo "== 1. Python brain venv (Python 3.12, local-stt extra) =="
 if [ ! -x "$FF/.venv/bin/freefall" ]; then
   python3 -m venv "$FF/.venv"
@@ -33,12 +51,6 @@ if ! command -v cargo >/dev/null 2>&1; then
   source "$HOME/.cargo/env"
 fi
 cd "$FF"
-if ! git apply --check "$FT/patches/drive-consent.patch" 2>/dev/null; then
-  echo "drive-consent patch already applied or conflicts; checking..."
-  git apply --reverse --check "$FT/patches/drive-consent.patch" && echo "patch already applied" || { echo "PATCH CONFLICT - inspect manually"; exit 1; }
-else
-  git apply "$FT/patches/drive-consent.patch"
-fi
 cargo build --release --locked --manifest-path clients/Cargo.toml -p freefall-linux
 ls -lh clients/target/release/freefall-linux
 

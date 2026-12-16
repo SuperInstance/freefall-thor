@@ -1,0 +1,80 @@
+diff --git a/src/freefall/brain/loop.py b/src/freefall/brain/loop.py
+index 803f25f..1db5d91 100644
+--- a/src/freefall/brain/loop.py
++++ b/src/freefall/brain/loop.py
+@@ -95,6 +95,7 @@ class BrainConfig:
+     max_tokens: int = 600
+     frames_per_turn: int = 1
+     app_response_timeout_s: float = 1.5
++    decision_timeout_s: float = 30.0
+     dry_run: bool = True
+     verify_done: bool = True
+     done_threshold: float = 0.5  # step_done below this: keep going, or report unverified
+@@ -408,7 +409,7 @@ class Brain:
+         try:
+             # asyncio.timeout, not wait_for: on Python 3.11 wait_for drops a
+             # cancel that lands as the answer arrives (tests/test_no_wait_for.py).
+-            async with asyncio.timeout(8.0):
++            async with asyncio.timeout(self.cfg.decision_timeout_s):
+                 answers = await self.decider.decide(questions, text=text, images=list(images))
+         except Exception as exc:
+             self.print(f"decide {','.join(q.name for q in questions)} failed: {type(exc).__name__}: {str(exc)[:120]}")
+@@ -1275,6 +1276,7 @@ class Brain:
+             elements=table.lines(self.space) if table else None,
+             elements_truncated=bool(table and table.truncated),
+             guide=self.cfg.guide,
++            background=self.cfg.background,
+             app_notes=self.app_notes.for_app(self.notes_app()) if self.app_notes else None,
+         )
+         context = build_context(**parts)
+diff --git a/src/freefall/brain/prompt.py b/src/freefall/brain/prompt.py
+index f5686bc..ee57f70 100644
+--- a/src/freefall/brain/prompt.py
++++ b/src/freefall/brain/prompt.py
+@@ -315,6 +315,7 @@ def build_context(
+     elements: list[str] | None = None,
+     elements_truncated: bool = False,
+     guide: bool = False,
++    background: bool = False,
+     app_notes: tuple[str, list[str]] | None = None,
+ ) -> str:
+     d = frame.display
+@@ -360,6 +361,14 @@ def build_context(
+         lines.append("Feedback: " + " | ".join(feedback[-6:]))
+     for h in hints or []:
+         lines.append(h)
++    if background:
++        lines.append(
++            "Mode: background. You act inside the target app only, through its accessibility "
++            "elements: use press #N to activate a control and type #N \"text\" to insert text "
++            "into a field (type inserts directly; do NOT focus first, focus is refused in this "
++            "mode). Pointer moves, clicks at X Y and bare keystrokes are rejected. If no "
++            "Elements list is shown, finish with done \"no elements visible\"."
++        )
+     if guide:
+         lines.append(
+             "Mode: guide. Nothing you write is executed in the app: answer, point and draw, then stop. "
+diff --git a/src/freefall/config.py b/src/freefall/config.py
+index 24004ab..8f3f8b0 100644
+--- a/src/freefall/config.py
++++ b/src/freefall/config.py
+@@ -200,6 +200,7 @@ class Config:
+     # safety
+     risk_threshold: float = 0.6  # normalized 0..1; at or above needs confirmation
+     risk_timeout_s: float = 2.5
++    decision_timeout_s: float = 30.0  # step_done/needs_replan decider budget (local models need >8s)
+     risk_check: str = "mutating"  # "mutating" | "off"
+     # First tier of the risk check: `press #N` on, or `type #N` of one plain
+     # line into, an ordinary named text field of the accessibility table
+diff --git a/src/freefall/server/session.py b/src/freefall/server/session.py
+index dd0a827..5d55cc0 100644
+--- a/src/freefall/server/session.py
++++ b/src/freefall/server/session.py
+@@ -834,6 +834,7 @@ class Session:
+                 max_tokens=cfg.max_tokens,
+                 frames_per_turn=cfg.frames_per_turn,
+                 app_response_timeout_s=cfg.app_response_timeout_s,
++                decision_timeout_s=cfg.decision_timeout_s,
+                 coordinate_space=cfg.coordinate_space,
+                 language=cfg.stt_language,
+                 guide=guide,

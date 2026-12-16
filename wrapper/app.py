@@ -149,6 +149,10 @@ def health(x_freefall_token: str | None = Header(default=None)):
         try:
             urllib.request.urlopen(url, timeout=3)
             out[name] = "up"
+        except urllib.error.HTTPError:
+            # The brain is a websocket server: a plain GET gets an HTTP
+            # error response, which still proves it is listening.
+            out[name] = "up"
         except Exception as e:
             out[name] = f"down ({type(e).__name__})"
     return out

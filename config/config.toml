@@ -18,7 +18,8 @@ provider = "openai-compatible:qwen3-vl-30b-a3b"
 decider = "structured:ollama:qwen3.5:9b"
 risk_check = "mutating"
 risk_threshold = 0.6
-risk_timeout_s = 12.0
+risk_timeout_s = 30.0
+decision_timeout_s = 30.0
 risk_fast_path = true
 confirmations = true
 

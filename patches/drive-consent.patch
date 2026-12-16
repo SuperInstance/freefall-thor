@@ -1,5 +1,37 @@
+diff --git a/clients/core/src/privacy.rs b/clients/core/src/privacy.rs
+index c04d769..dcfe3ae 100644
+--- a/clients/core/src/privacy.rs
++++ b/clients/core/src/privacy.rs
+@@ -202,6 +202,10 @@ pub struct AxNode {
+     pub id: Option<String>,
+     pub value: Option<String>,
+     pub enabled: bool,
++    /// Holds keyboard focus (AT-SPI FOCUSED): listed first among peers so a
++    /// planner's #1 is the field the user is actually typing in. GTK4
++    /// reports every tab's text view as SHOWING, so duplicates abound.
++    pub focused: bool,
+     /// Password or other protected text: never listed, nor anything under it.
+     pub secure: bool,
+     pub owner: Option<TargetBinding>,
+@@ -245,7 +249,7 @@ pub fn element_table(roots: &[AxNode], binding: TargetBinding, frame: [u32; 2])
+     for r in roots {
+         walk(r, binding, frame, &mut found);
+     }
+-    found.sort_by_key(|(g, n)| (*g, n.rect[1], n.rect[0]));
++    found.sort_by_key(|(g, n)| (*g, !n.focused, n.rect[1], n.rect[0]));
+     let truncated = found.len() > MAX_ELEMENTS;
+     let table = found
+         .into_iter()
+@@ -389,6 +393,7 @@ mod tests {
+ 
+     fn node(role: &str, title: &str, owner: TargetBinding, rect: [i64; 4]) -> AxNode {
+         AxNode {
++            focused: false,
+             role: role.into(),
+             title: Some(title.into()),
+             enabled: true,
 diff --git a/clients/core/src/runner.rs b/clients/core/src/runner.rs
-index a2e0c46..edfaf73 100644
+index a2e0c46..d77410b 100644
 --- a/clients/core/src/runner.rs
 +++ b/clients/core/src/runner.rs
 @@ -27,6 +27,7 @@ pub struct Args {
@@ -42,3 +74,175 @@ index a2e0c46..edfaf73 100644
      }
      if a.text.as_ref().is_some_and(|text| text.trim().is_empty()) {
          return Err("--text needs a non-empty request".into());
+@@ -167,6 +175,7 @@ pub fn run_with_output(
+     }
+     let mut cfg = ClientConfig::new(client_name);
+     cfg.mode = a.mode;
++    cfg.drive_consent = a.drive_consent;
+     if let Some(name) = &a.private {
+         // Select once. Capture still checks the bound instance on every frame.
+         let display = if cfg.platform.as_deref() == Some("windows") {
+diff --git a/clients/core/src/session.rs b/clients/core/src/session.rs
+index 24dbb52..a95a3d5 100644
+--- a/clients/core/src/session.rs
++++ b/clients/core/src/session.rs
+@@ -49,7 +49,10 @@ impl ClientConfig {
+ /// Drains the user's input since the last call (the OS monitor).
+ pub type UserMonitor = Box<dyn FnMut() -> Vec<UserEvent>>;
+ 
+-const KEEP_FRAMES: usize = 16;
++// Thor: slow local planners (10-40s/turn under GPU contention) outlive a
++// 16-frame mapping window; commands then fail no_frame_mapping. Mappings
++// are tiny (seq + transform), so retain far more.
++const KEEP_FRAMES: usize = 512;
+ const KEEP_TABLES: usize = 8;
+ 
+ pub struct Client<T: Transport> {
+diff --git a/clients/linux/src/atspi.rs b/clients/linux/src/atspi.rs
+index ff5f276..e4859f2 100644
+--- a/clients/linux/src/atspi.rs
++++ b/clients/linux/src/atspi.rs
+@@ -21,7 +21,7 @@ pub fn role(name: &str) -> (&'static str, bool) {
+     match name {
+         "password text" => ("field", true),
+         "push button" | "toggle button" | "button" => ("button", false),
+-        "text" | "entry" | "editbar" => ("field", false),
++        "text" | "entry" | "editbar" | "text box" => ("field", false), // GTK4 reports its text view as "text box" over D-Bus
+         "terminal" => ("terminal", false), // not a text field for the focus floor: Return runs a command
+         "link" => ("link", false),
+         "page tab" => ("tab", false),
+@@ -47,6 +47,7 @@ pub const ROLE_PASSWORD_TEXT: u32 = 40;
+ pub mod state {
+     pub const ENABLED: u32 = 8;
+     pub const SENSITIVE: u32 = 24;
++    pub const FOCUSED: u32 = 12;
+     pub const SHOWING: u32 = 25;
+     pub const VISIBLE: u32 = 30;
+ }
+@@ -67,6 +68,8 @@ pub struct Accessible {
+     pub text: Option<String>,
+     /// STATE_ENABLED / STATE_SENSITIVE.
+     pub enabled: bool,
++    /// STATE_FOCUSED.
++    pub focused: bool,
+     /// Component.GetExtents mapped to frame pixels by the backend.
+     pub rect: [i64; 4],
+     pub children: Vec<Accessible>,
+@@ -85,6 +88,7 @@ pub fn to_ax(a: &Accessible, app: TargetBinding) -> AxNode {
+         id: None,
+         value: if secure { None } else { a.text.clone() },
+         enabled: a.enabled,
++        focused: a.focused,
+         secure,
+         owner: Some(app),
+         rect: a.rect,
+@@ -169,6 +173,7 @@ pub struct Listed {
+     pub title: Option<String>,
+     pub label: Option<String>,
+     pub rect: [i64; 4],
++    pub focused: bool,
+     pub obj: ObjRef,
+ }
+ 
+@@ -208,6 +213,12 @@ struct Walk<'a> {
+     buses: HashMap<String, bool>,
+     region: [f64; 4],
+     frame: [u32; 2],
++    /// Extents origin of the current toplevel subtree. GTK4 on X11 reports
++    /// Component extents relative to the toplevel window (frame at 0,0)
++    /// even for COORD_SCREEN, while other toolkits report true screen
++    /// coords. Anchoring conversion on the toplevel's own extents origin
++    /// makes both conventions land in frame pixels.
++    origin: [f64; 2],
+     nodes: usize,
+     listed: Vec<Listed>,
+ }
+@@ -238,9 +249,14 @@ impl Walk<'_> {
+             return None;
+         }
+         let secure = info.secure();
++        if depth == 1 {
++            if let Some(e) = info.extents {
++                self.origin = [e[0] as f64, e[1] as f64];
++            }
++        }
+         let rect = info
+             .extents
+-            .map(|e| to_frame(e, self.region, self.frame))
++            .map(|e| to_frame(e, [self.origin[0], self.origin[1], self.region[2], self.region[3]], self.frame))
+             .unwrap_or([0, 0, 0, 0]);
+         let role_name = if secure {
+             "password text".to_string()
+@@ -255,12 +271,14 @@ impl Walk<'_> {
+             None
+         };
+         let enabled = has_state(&info.states, state::ENABLED) || has_state(&info.states, state::SENSITIVE);
++        let focused = has_state(&info.states, state::FOCUSED);
+         let mut a = Accessible {
+             role_name,
+             name: info.name.clone(),
+             description: info.description.clone(),
+             text,
+             enabled,
++            focused,
+             rect,
+             children: Vec::new(),
+         };
+@@ -272,6 +290,7 @@ impl Walk<'_> {
+             title: some(&a.name),
+             label: some(&a.description),
+             rect,
++            focused: a.focused,
+             obj: obj.clone(),
+         });
+         for child in self.src.children(obj).unwrap_or_default() {
+@@ -304,6 +323,7 @@ pub fn read_tree(
+         buses,
+         region,
+         frame,
++        origin: [region[0], region[1]],
+         nodes: 0,
+         listed: Vec::new(),
+     };
+@@ -325,9 +345,16 @@ pub fn find<'a>(
+     label: Option<&String>,
+     rect: [i64; 4],
+ ) -> Option<&'a Listed> {
++    // Identical twins (GTK4 tab text views share role/title/rect): the
++    // focused one is the visible document; acting on any other types into
++    // a hidden tab.
++    let matches = |l: &Listed| {
++        l.role == role && l.title.as_ref() == title && l.label.as_ref() == label && l.rect == rect
++    };
+     listed
+         .iter()
+-        .find(|l| l.role == role && l.title.as_ref() == title && l.label.as_ref() == label && l.rect == rect)
++        .find(|l| matches(l) && l.focused)
++        .or_else(|| listed.iter().find(|l| matches(l)))
+ }
+ 
+ #[cfg(test)]
+diff --git a/clients/linux/tests/xvfb_e2e.rs b/clients/linux/tests/xvfb_e2e.rs
+index 10ddb90..7a028cf 100644
+--- a/clients/linux/tests/xvfb_e2e.rs
++++ b/clients/linux/tests/xvfb_e2e.rs
+@@ -223,6 +223,7 @@ fn xvfb_end_to_end() {
+             private: Some("freefall-fixture".into()),
+             fake: false,
+             seconds: 20,
++            drive_consent: false,
+         };
+         assert!(real.monitor.is_some(), "the XInput2 monitor started");
+         let monitor = freefall_linux::require_monitor(Mode::DryRun, real.monitor).unwrap();
+diff --git a/clients/windows/src/uia.rs b/clients/windows/src/uia.rs
+index db79d6f..b6d4b1d 100644
+--- a/clients/windows/src/uia.rs
++++ b/clients/windows/src/uia.rs
+@@ -133,6 +133,7 @@ fn non_empty(s: &str) -> Option<String> {
+ /// of any other process.
+ pub fn to_ax(e: &UiaElement, start_time: &dyn Fn(u32) -> Option<u64>) -> AxNode {
+     AxNode {
++        focused: false,
+         role: role(e.control_type).to_string(),
+         title: non_empty(&e.name),
+         label: non_empty(&e.help_text),
